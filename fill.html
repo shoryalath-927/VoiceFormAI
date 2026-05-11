@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VoiceForm AI — Fill Form</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;
+  --surface:#0f1623;
+  --card:#141e2e;
+  --border:#1e2d45;
+  --accent:#3b82f6;
+  --accent2:#06b6d4;
+  --green:#10b981;
+  --red:#ef4444;
+  --text:#e8edf5;
+  --muted:#6b7fa3;
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(8,12,20,.92);backdrop-filter:blur(12px);z-index:100}
+.logo{font-family:var(--font-head);font-size:1.1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{padding:6px 16px;border-radius:7px;font-size:.8rem;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted);border:none;background:transparent;font-family:var(--font-body);text-decoration:none;display:inline-block}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(59,130,246,.4)}
+.tab:not(.active):hover{color:var(--text)}
+
+/* PAGE ANIMATION */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-content{animation:fadeIn .3s ease}
+
+/* FILL LAYOUT */
+.fill-layout{display:grid;grid-template-columns:1fr 340px;gap:0;height:calc(100vh - 61px)}
+.fill-left{padding:32px;overflow-y:auto;border-right:1px solid var(--border)}
+.fill-right{padding:24px;background:var(--surface);overflow-y:auto}
+
+/* PROGRESS */
+.form-progress-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.form-progress-title{font-family:var(--font-head);font-size:1.3rem;font-weight:800}
+.progress-pill{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:.8rem;color:var(--muted)}
+.progress-bar{height:4px;background:var(--card);border-radius:2px;margin-bottom:32px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;width:35%;transition:width .4s ease}
+
+/* FIELDS */
+.field-list{display:flex;flex-direction:column;gap:12px}
+.field-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;transition:all .3s;cursor:pointer}
+.field-item.active{border-color:var(--accent);background:rgba(59,130,246,.08);box-shadow:0 0 0 1px rgba(59,130,246,.2)}
+.field-item.done{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.05)}
+.field-item.pending{opacity:.5}
+.field-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.field-label{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field-status{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem}
+.status-done{background:var(--green);color:#fff}
+.status-active{background:var(--accent);color:#fff;animation:ringPulse 1.5s infinite}
+@keyframes ringPulse{0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,.6)}50%{box-shadow:0 0 0 6px rgba(59,130,246,0)}}
+.status-pending{background:var(--border)}
+.field-value{font-size:.95rem;font-weight:500;min-height:22px}
+.field-value.placeholder{color:var(--muted);font-style:italic;font-size:.85rem}
+
+/* AI PANEL */
+.ai-panel-header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.ai-avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.ai-name{font-family:var(--font-head);font-weight:700;font-size:.95rem}
+.ai-status{font-size:.75rem;color:var(--green);display:flex;align-items:center;gap:4px}
+.ai-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+
+/* CHAT */
+.chat-area{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;min-height:220px}
+.bubble{padding:12px 16px;border-radius:14px;font-size:.85rem;line-height:1.5;max-width:95%}
+.bubble.ai{background:var(--card);border:1px solid var(--border);border-radius:14px 14px 14px 4px}
+.bubble.user{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.25);margin-left:auto;border-radius:14px 14px 4px 14px;color:var(--text)}
+.bubble-time{font-size:.7rem;color:var(--muted);margin-top:4px}
+
+/* MIC */
+.mic-section{text-align:center}
+.mic-hint{font-size:.8rem;color:var(--muted);margin-bottom:14px}
+.mic-btn{width:72px;height:72px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:1.6rem;transition:all .2s;position:relative;margin:0 auto}
+.mic-btn.idle{background:var(--card);border:2px solid var(--border)}
+.mic-btn.idle:hover{border-color:var(--accent);background:rgba(59,130,246,.1)}
+.mic-btn.listening{background:var(--red);border:2px solid transparent;box-shadow:0 0 0 8px rgba(239,68,68,.2),0 0 0 16px rgba(239,68,68,.1);animation:micPulse 1s infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 8px rgba(239,68,68,.2),0 0 0 16px rgba(239,68,68,.1)}50%{box-shadow:0 0 0 12px rgba(239,68,68,.15),0 0 0 20px rgba(239,68,68,.05)}}
+
+/* WAVEFORM */
+.waveform{display:flex;align-items:center;gap:3px;justify-content:center;height:32px;margin:14px 0}
+.wave-bar{width:4px;border-radius:2px;background:var(--accent);transition:height .1s}
+
+/* TRANSCRIPT */
+.voice-transcript{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:.85rem;color:var(--muted);min-height:44px;margin-top:14px;font-style:italic}
+.voice-transcript.active{color:var(--text);border-color:var(--accent)}
+
+/* ACTION BUTTONS */
+.action-row{margin-top:20px;display:flex;gap:8px}
+.btn-skip{flex:1;background:var(--card);border:1px solid var(--border);color:var(--muted);padding:10px;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:.82rem}
+.btn-review{flex:1;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:var(--accent);padding:10px;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:.82rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.mic-btn svg{transition:all .2s}
+.mic-btn.disabled{background:var(--surface);border:2px solid var(--border);opacity:.5;cursor:not-allowed}
+
+/* MIC PERMISSION OVERLAY */
+.mic-overlay{position:fixed;inset:0;background:rgba(8,12,20,.96);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+.mic-overlay.hidden{display:none}
+.mic-overlay-card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:40px 36px;max-width:360px;width:90%;text-align:center}
+.mic-overlay-icon{font-size:3rem;margin-bottom:18px}
+.mic-overlay-title{font-family:var(--font-head);font-size:1.35rem;font-weight:800;margin-bottom:10px}
+.mic-overlay-sub{color:var(--muted);font-size:.85rem;line-height:1.65;margin-bottom:28px}
+.mic-overlay-allow{width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-family:var(--font-head);font-size:.95rem;font-weight:700;cursor:pointer;transition:background .2s;margin-bottom:10px}
+.mic-overlay-allow:hover{background:#2563eb}
+.mic-overlay-skip{background:none;border:none;color:var(--muted);font-family:var(--font-body);font-size:.8rem;cursor:pointer;padding:4px}
+.mic-overlay-skip:hover{color:var(--text)}
+.mic-denied .mic-overlay-card{border-color:rgba(239,68,68,.35)}
+.mic-denied .mic-overlay-allow{background:#ef4444}
+.mic-denied .mic-overlay-allow:hover{background:#dc2626}
+
+/* NAV MIC STATUS */
+.nav-mic{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted);padding:5px 12px;border-radius:20px;background:var(--surface);border:1px solid var(--border)}
+.nav-mic-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.nav-mic-dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.nav-mic-dot.off{background:#f87171;box-shadow:0 0 6px #f87171}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    VoiceForm AI
+  </div>
+  <div class="nav-tabs">
+    <a class="tab" href="home.html">Home</a>
+    <a class="tab" href="forms.html">Forms</a>
+    <a class="tab active" href="fill.html">Fill</a>
+    <a class="tab" href="review.html">Review</a>
+  </div>
+  <div class="nav-mic" id="navMic">
+    <div class="nav-mic-dot" id="navMicDot"></div>
+    <span id="navMicLabel">Mic off</span>
+  </div>
+</nav>
+
+<!-- Mic Permission Overlay -->
+<div class="mic-overlay hidden" id="micOverlay">
+  <div class="mic-overlay-card">
+    <div class="mic-overlay-icon" id="overlayIcon">🎙️</div>
+    <div class="mic-overlay-title" id="overlayTitle">Enable Microphone</div>
+    <div class="mic-overlay-sub" id="overlaySub">VoiceForm AI needs microphone access to fill your form hands-free using voice commands.</div>
+    <button class="mic-overlay-allow" id="overlayBtn" onclick="requestMicPermission()">Allow Microphone</button>
+    <button class="mic-overlay-skip" onclick="dismissOverlay()">Continue without mic</button>
+  </div>
+</div>
+
+<div class="page-content">
+  <div class="fill-layout">
+    <!-- Left: Form fields -->
+    <div class="fill-left">
+      <div class="form-progress-header">
+        <div class="form-progress-title" id="formTitle">Loading…</div>
+        <div class="progress-pill" id="progressPill">0 of 0 filled</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="field-list" id="fieldList"></div>
+    </div>
+
+    <!-- Right: AI Chat + Mic -->
+    <div class="fill-right">
+      <div class="ai-panel-header">
+        <div class="ai-avatar">🤖</div>
+        <div>
+          <div class="ai-name">VoiceForm AI</div>
+          <div class="ai-status">Listening</div>
+        </div>
+      </div>
+
+      <div class="chat-area" id="chatArea"></div>
+
+      <div class="mic-section">
+        <div class="mic-hint" id="mic-hint">Tap to stop</div>
+        <button class="mic-btn listening" id="micBtn" onclick="toggleMic()">🎤</button>
+        <div class="waveform" id="waveform">
+          <div class="wave-bar" style="height:8px"></div>
+          <div class="wave-bar" style="height:20px"></div>
+          <div class="wave-bar" style="height:14px"></div>
+          <div class="wave-bar" style="height:28px"></div>
+          <div class="wave-bar" style="height:16px"></div>
+          <div class="wave-bar" style="height:22px"></div>
+          <div class="wave-bar" style="height:10px"></div>
+          <div class="wave-bar" style="height:24px"></div>
+          <div class="wave-bar" style="height:12px"></div>
+        </div>
+        <div class="voice-transcript active" id="transcript">
+          "House number 14, Near Pine View, Shimla..."
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-skip" onclick="window.location.href='review.html'">Skip field</button>
+        <a class="btn-review" href="review.html">Review form →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Wave animation ────────────────────────────────────────────────────────────
+let waveInterval;
+function animateWave() {
+  const bars = document.querySelectorAll('.wave-bar');
+  waveInterval = setInterval(() => { bars.forEach(b => { b.style.height = (Math.random() * 24 + 6) + 'px'; }); }, 120);
+}
+function stopWave() {
+  clearInterval(waveInterval);
+  document.querySelectorAll('.wave-bar').forEach(b => b.style.height = '6px');
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const TRANSCRIBE_URL = 'http://127.0.0.1:8000/api/transcribe/';
+const PARSE_URL      = 'http://127.0.0.1:8000/api/parse-speech/';
+
+// ── Form state ────────────────────────────────────────────────────────────────
+let formFields, currentFieldIndex, formTitle;
+
+const DEFAULT_FIELDS = [
+  { label: 'Full Name',       type: 'text'   },
+  { label: 'Date of Birth',   type: 'date'   },
+  { label: 'Email Address',   type: 'email'  },
+  { label: 'Phone Number',    type: 'phone'  },
+  { label: 'Home Address',    type: 'text'   },
+  { label: "Father's Name",   type: 'text'   },
+  { label: '10th Percentage', type: 'number' },
+  { label: '12th Percentage', type: 'number' },
+];
+
+function initForm() {
+  const stored = sessionStorage.getItem('voiceform_fields');
+  if (stored) {
+    try {
+      const data = JSON.parse(stored);
+      formTitle = data.title || 'Uploaded Form';
+      formFields = data.fields.map(f => ({ label: f.label, type: f.type || 'text', value: null }));
+      currentFieldIndex = 0;
+    } catch { useDefault(); }
+  } else { useDefault(); }
+
+  document.getElementById('formTitle').textContent = formTitle;
+  renderFields();
+  updateProgress();
+  addBubble(`👋 Hi! I'll help you fill <strong>${formTitle}</strong>. Let's start — please say your <strong>${currentField().label}</strong>.`, 'ai');
+}
+
+function useDefault() {
+  formTitle = 'College Admission Form';
+  formFields = DEFAULT_FIELDS.map(f => ({ ...f, value: null }));
+  currentFieldIndex = 0;
+}
+
+function currentField() { return formFields[currentFieldIndex]; }
+
+function renderFields() {
+  document.getElementById('fieldList').innerHTML = formFields.map((f, i) => {
+    const done = f.value !== null;
+    const active = !done && i === currentFieldIndex;
+    const s = done ? 'done' : active ? 'active' : 'pending';
+    return `<div class="field-item ${s}">
+      <div class="field-header"><span class="field-label">${f.label}</span>
+        <div class="field-status ${done ? 'status-done' : active ? 'status-active' : 'status-pending'}">${done ? '✓' : active ? '●' : ''}</div>
+      </div>
+      <div class="field-value${done || active ? '' : ' placeholder'}">${done ? f.value : active ? 'Listening…' : 'Not filled yet'}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateProgress() {
+  const filled = formFields.filter(f => f.value !== null).length;
+  document.getElementById('progressPill').textContent = `${filled} of ${formFields.length} filled`;
+  document.getElementById('progressFill').style.width = Math.round(filled / formFields.length * 100) + '%';
+}
+
+// ── Mic state ─────────────────────────────────────────────────────────────────
+let micGranted = false;
+let mediaRecorder = null, audioChunks = [];
+let isRecording = false, isProcessing = false;
+
+// ── Nav status indicator ──────────────────────────────────────────────────────
+function setNavMic(state) {
+  const dot = document.getElementById('navMicDot');
+  const label = document.getElementById('navMicLabel');
+  dot.className = 'nav-mic-dot';
+  if (state === 'on')  { dot.classList.add('on');  label.textContent = 'Mic on'; }
+  else if (state === 'off') { dot.classList.add('off'); label.textContent = 'Mic denied'; }
+  else { label.textContent = 'Mic off'; }
+}
+
+// ── Overlay helpers ───────────────────────────────────────────────────────────
+function showOverlay(denied) {
+  const overlay = document.getElementById('micOverlay');
+  overlay.classList.remove('hidden', 'mic-denied');
+  if (denied) {
+    overlay.classList.add('mic-denied');
+    document.getElementById('overlayIcon').textContent = '🚫';
+    document.getElementById('overlayTitle').textContent = 'Microphone Blocked';
+    document.getElementById("overlaySub").textContent =
+      "Microphone access was denied. Please allow it in your browser site settings, then tap Retry.";
+    document.getElementById('overlayBtn').textContent = 'Retry';
+  }
+}
+function dismissOverlay() {
+  document.getElementById('micOverlay').classList.add('hidden');
+}
+
+// ── Mic permission ────────────────────────────────────────────────────────────
+async function requestMicPermission() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop());
+    micGranted = true;
+    dismissOverlay();
+    setNavMic('on');
+    startRecording();
+  } catch {
+    micGranted = false;
+    setNavMic('off');
+    showOverlay(true);
+  }
+}
+
+async function checkMicPermission() {
+  if (!navigator.mediaDevices?.getUserMedia) { showOverlay(false); return; }
+  try {
+    if (navigator.permissions) {
+      const r = await navigator.permissions.query({ name: 'microphone' });
+      if (r.state === 'granted') { micGranted = true; setNavMic('on'); return; }
+      if (r.state === 'denied')  { micGranted = false; setNavMic('off'); showOverlay(true); setMicBtnDisabled(); return; }
+    }
+    showOverlay(false);
+  } catch { showOverlay(false); }
+}
+
+// ── Mic button UI ─────────────────────────────────────────────────────────────
+function setMicState(state) {
+  const btn = document.getElementById('micBtn');
+  const hint = document.getElementById('mic-hint');
+  const tx = document.getElementById('transcript');
+  btn.classList.remove('listening', 'idle', 'disabled');
+  if (state === 'listening') {
+    btn.classList.add('listening'); hint.textContent = 'Tap to stop';
+    tx.classList.add('active'); tx.textContent = 'Listening…';
+  } else if (state === 'processing') {
+    btn.classList.add('idle'); hint.textContent = 'Transcribing…';
+    tx.classList.add('active'); tx.textContent = 'Processing audio…';
+  } else {
+    btn.classList.add('idle'); hint.textContent = 'Tap to speak';
+    tx.classList.remove('active'); tx.textContent = 'Tap the mic to start speaking';
+  }
+}
+function setMicBtnDisabled() {
+  const btn = document.getElementById('micBtn');
+  btn.classList.remove('listening', 'idle');
+  btn.classList.add('disabled');
+  document.getElementById('mic-hint').textContent = 'Mic blocked';
+}
+
+// ── Toggle ────────────────────────────────────────────────────────────────────
+function toggleMic() {
+  if (!micGranted) { showOverlay(false); return; }
+  if (isRecording) stopRecording(); else startRecording();
+}
+
+// ── MediaRecorder + Whisper ───────────────────────────────────────────────────
+async function startRecording() {
+  if (isRecording || isProcessing) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      isRecording = false;
+      stopWave();
+      setMicState('processing');
+
+      const mime = mediaRecorder.mimeType || 'audio/webm';
+      const ext  = mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm';
+      const blob = new Blob(audioChunks, { type: mime });
+      audioChunks = [];
+
+      const fd = new FormData();
+      fd.append('audio', blob, `rec.${ext}`);
+
+      let transcript;
+      try {
+        const res  = await fetch(TRANSCRIBE_URL, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        transcript = data.transcript;
+      } catch {
+        addBubble('⚠️ Could not transcribe. Is the server running?', 'ai');
+        isProcessing = false; setMicState('idle'); return;
+      }
+
+      if (!transcript?.trim()) {
+        addBubble("I didn't catch that. Please try again.", 'ai');
+        isProcessing = false; setMicState('idle'); return;
+      }
+
+      const tx = document.getElementById('transcript');
+      tx.classList.add('active');
+      tx.textContent = `"${transcript}"`;
+      isProcessing = false;
+      setMicState('idle');
+      await sendToLLM(transcript.trim());
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    setMicState('listening');
+    animateWave();
+  } catch {
+    micGranted = false; setNavMic('off'); showOverlay(true);
+  }
+}
+
+function stopRecording() {
+  if (!isRecording || !mediaRecorder) return;
+  isProcessing = true;
+  mediaRecorder.stop();
+}
+
+// ── Chat + LLM ────────────────────────────────────────────────────────────────
+const conversationHistory = [];
+
+function addBubble(text, role) {
+  const chat = document.getElementById('chatArea');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + role;
+  const now = new Date();
+  b.innerHTML = text + `<div class="bubble-time">${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}</div>`;
+  chat.appendChild(b);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendToLLM(transcript) {
+  addBubble(transcript, 'user');
+  conversationHistory.push({ role: 'user', content: transcript });
+
+  let result;
+  try {
+    const res = await fetch(PARSE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript,
+        field: currentField().label,
+        field_type: currentField().type || 'text',
+        history: conversationHistory.slice(0, -1),
+      }),
+    });
+    result = await res.json();
+  } catch {
+    addBubble('⚠️ Could not reach backend. Is the Django server running?', 'ai');
+    return;
+  }
+
+  const reply = result.reply || '✅ Got it.';
+  addBubble(reply, 'ai');
+  conversationHistory.push({ role: 'assistant', content: reply });
+
+  if (result.done && result.value) {
+    formFields[currentFieldIndex].value = result.value;
+    conversationHistory.length = 0;
+    renderFields();
+    updateProgress();
+    setTimeout(() => {
+      currentFieldIndex++;
+      if (currentFieldIndex >= formFields.length) {
+        addBubble('✅ All fields filled! Please review your form.', 'ai');
+        renderFields();
+        return;
+      }
+      renderFields();
+      addBubble(`Now please say your <strong>${currentField().label}</strong>.`, 'ai');
+    }, 600);
+  }
+}
+
+// ── Desktop extension bridge ──────────────────────────────────────────────────
+// Sets the page title to the active field so screen_detector.py can read it
+// via AppleScript without needing Accessibility permissions.
+function _syncTitleToField() {
+  const f = (currentFieldIndex < formFields.length) ? formFields[currentFieldIndex] : null;
+  document.title = f
+    ? `[VF] ${f.label} — ${formTitle}`
+    : `[VF] Done — ${formTitle}`;
+}
+// Patch renderFields to also update the title
+const _origRender = renderFields;
+function renderFields() { _origRender(); _syncTitleToField(); }
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+initForm();
+checkMicPermission();
+</script>
+</body>
+</html>

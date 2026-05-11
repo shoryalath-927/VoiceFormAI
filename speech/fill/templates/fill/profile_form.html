@@ -1,0 +1,270 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VoiceForm AI — {% if profile %}Edit{% else %}New{% endif %} Profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;--surface:#0f1623;--card:#141e2e;--border:#1e2d45;
+  --accent:#3b82f6;--accent2:#06b6d4;--green:#10b981;--red:#ef4444;
+  --text:#e8edf5;--muted:#6b7fa3;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh}
+
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(8,12,20,.92);backdrop-filter:blur(12px);z-index:100}
+.logo{font-family:var(--font-head);font-size:1.1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{padding:6px 16px;border-radius:7px;font-size:.8rem;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted);border:none;background:transparent;font-family:var(--font-body);text-decoration:none;display:inline-block}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(59,130,246,.4)}
+.tab:not(.active):hover{color:var(--text)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-content{animation:fadeIn .3s ease;max-width:860px;margin:0 auto;padding:36px 24px 60px}
+
+/* BACK LINK */
+.back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.82rem;text-decoration:none;margin-bottom:20px;transition:color .2s}
+.back-link:hover{color:var(--text)}
+
+/* HEADER */
+.page-header{margin-bottom:28px}
+.page-header h1{font-family:var(--font-head);font-size:1.8rem;font-weight:800;letter-spacing:-.03em}
+.page-header p{color:var(--muted);font-size:.88rem;margin-top:4px}
+
+/* IDENTITY CARD */
+.identity-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;margin-bottom:28px;position:relative;overflow:hidden}
+.identity-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.identity-card-title{font-family:var(--font-head);font-size:.88rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.identity-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* SECTION */
+.section{margin-bottom:24px}
+.section-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.section-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.95rem}
+.section-icon.blue{background:rgba(59,130,246,.15)}
+.section-icon.cyan{background:rgba(6,182,212,.15)}
+.section-icon.green{background:rgba(16,185,129,.15)}
+.section-icon.purple{background:rgba(139,92,246,.15)}
+.section-title{font-family:var(--font-head);font-weight:700;font-size:.95rem}
+
+.fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields-grid.full{grid-template-columns:1fr}
+
+/* FIELD */
+.field-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;transition:border-color .2s}
+.field-row:focus-within{border-color:rgba(59,130,246,.5)}
+.field-label{font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+.field-input-wrap{display:flex;align-items:center;gap:8px}
+.field-input{background:transparent;border:none;outline:none;color:var(--text);font-family:var(--font-body);font-size:.9rem;width:100%;resize:none}
+.field-input::placeholder{color:var(--muted)}
+textarea.field-input{min-height:52px;line-height:1.5}
+
+/* IDENTITY FIELDS */
+.id-field{display:flex;flex-direction:column;gap:6px}
+.id-label{font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.id-input{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:.92rem;outline:none;transition:border-color .2s;width:100%}
+.id-input:focus{border-color:rgba(59,130,246,.5)}
+select.id-input option{background:var(--surface);color:var(--text)}
+
+/* MIC BUTTON */
+.mic-btn{flex-shrink:0;width:30px;height:30px;border-radius:7px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.22);color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.mic-btn:hover{background:rgba(59,130,246,.2)}
+.mic-btn.recording{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35);color:var(--red);animation:micPulse 1s infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 5px rgba(239,68,68,0)}}
+.mic-btn svg{pointer-events:none}
+.mic-status{font-size:.68rem;color:var(--muted);margin-top:4px;min-height:12px}
+
+/* SAVE */
+.save-wrap{margin-top:28px;display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.btn-cancel{color:var(--muted);font-size:.85rem;text-decoration:none;padding:10px 16px;border-radius:10px;border:1px solid var(--border);transition:color .2s}
+.btn-cancel:hover{color:var(--text)}
+.btn-save{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border:none;padding:12px 26px;border-radius:12px;font-size:.92rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--font-body);box-shadow:0 4px 18px rgba(59,130,246,.3)}
+.btn-save:hover{transform:translateY(-1px);box-shadow:0 6px 26px rgba(59,130,246,.45)}
+.last-updated{font-size:.72rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo"><div class="logo-dot"></div>VoiceForm AI</div>
+  <div class="nav-tabs">
+    <a class="tab" href="{% url 'home' %}">Home</a>
+    <a class="tab active" href="{% url 'details' %}">Details</a>
+    <a class="tab" href="{% url 'forms' %}">Forms</a>
+    <a class="tab" href="{% url 'fill' %}">Fill</a>
+    <a class="tab" href="{% url 'review' %}">Review</a>
+    <a class="tab" href="{% url 'saved_forms' %}">Saved</a>
+  </div>
+</nav>
+
+<div class="page-content">
+  <a class="back-link" href="{% url 'details' %}">
+    <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    All Profiles
+  </a>
+
+  <div class="page-header">
+    <h1>{% if profile %}Edit Profile{% else %}New Profile{% endif %}</h1>
+    <p>Use the mic button on any field to speak your answer, or type directly.</p>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <!-- IDENTITY -->
+    <div class="identity-card">
+      <div class="identity-card-title">Profile Identity</div>
+      <div class="identity-row">
+        <div class="id-field">
+          <label class="id-label" for="profile_name">Profile Name</label>
+          <input class="id-input" type="text" id="profile_name" name="profile_name"
+            value="{% if profile %}{{ profile.profile_name }}{% endif %}"
+            placeholder="e.g. My Profile, Dad, Wife Priya" required/>
+        </div>
+        <div class="id-field">
+          <label class="id-label" for="relation">Relation</label>
+          <select class="id-input" id="relation" name="relation">
+            {% for val, label in relation_choices %}
+            <option value="{{ val }}" {% if profile and profile.relation == val %}selected{% elif not profile and val == 'self' %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERSONAL -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-icon blue">👤</div>
+        <div class="section-title">Personal Information</div>
+      </div>
+      <div class="fields-grid">
+        {% include "fill/_detail_field.html" with name="full_name" label="Full Name" value=profile.full_name ftype="text" placeholder="Full legal name" %}
+        {% include "fill/_detail_field.html" with name="date_of_birth" label="Date of Birth" value=profile.date_of_birth ftype="text" placeholder="DD/MM/YYYY" %}
+        {% include "fill/_detail_field.html" with name="gender" label="Gender" value=profile.gender ftype="text" placeholder="Male / Female / Other" %}
+        {% include "fill/_detail_field.html" with name="blood_group" label="Blood Group" value=profile.blood_group ftype="text" placeholder="e.g. O+" %}
+        {% include "fill/_detail_field.html" with name="nationality" label="Nationality" value=profile.nationality ftype="text" placeholder="e.g. Indian" %}
+        {% include "fill/_detail_field.html" with name="phone" label="Phone Number" value=profile.phone ftype="text" placeholder="10-digit mobile" %}
+        {% include "fill/_detail_field.html" with name="email" label="Email Address" value=profile.email ftype="text" placeholder="you@example.com" %}
+        {% include "fill/_detail_field.html" with name="emergency_contact" label="Emergency Contact Name" value=profile.emergency_contact ftype="text" placeholder="Name of contact person" %}
+        {% include "fill/_detail_field.html" with name="emergency_phone" label="Emergency Contact Phone" value=profile.emergency_phone ftype="text" placeholder="10-digit mobile" %}
+      </div>
+      <div class="fields-grid full" style="margin-top:12px">
+        {% include "fill/_detail_field.html" with name="address" label="Address" value=profile.address ftype="textarea" placeholder="Full residential address" %}
+      </div>
+    </div>
+
+    <!-- QUALIFICATION -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-icon cyan">🎓</div>
+        <div class="section-title">Qualification</div>
+      </div>
+      <div class="fields-grid">
+        {% include "fill/_detail_field.html" with name="highest_degree" label="Highest Degree" value=profile.highest_degree ftype="text" placeholder="e.g. MBBS, MD, PhD" %}
+        {% include "fill/_detail_field.html" with name="specialization" label="Specialization" value=profile.specialization ftype="text" placeholder="e.g. Cardiology" %}
+        {% include "fill/_detail_field.html" with name="institution" label="Institution / University" value=profile.institution ftype="text" placeholder="Name of college" %}
+        {% include "fill/_detail_field.html" with name="year_of_graduation" label="Year of Graduation" value=profile.year_of_graduation ftype="text" placeholder="e.g. 2018" %}
+        {% include "fill/_detail_field.html" with name="percentage_cgpa" label="Percentage / CGPA" value=profile.percentage_cgpa ftype="text" placeholder="e.g. 85% or 8.5 CGPA" %}
+      </div>
+    </div>
+
+    <!-- MEDICAL REGISTRATION -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-icon green">🏥</div>
+        <div class="section-title">Medical Registration</div>
+      </div>
+      <div class="fields-grid">
+        {% include "fill/_detail_field.html" with name="registration_number" label="Registration Number" value=profile.registration_number ftype="text" placeholder="MCI/SMC/NMC number" %}
+        {% include "fill/_detail_field.html" with name="registration_council" label="Registration Council" value=profile.registration_council ftype="text" placeholder="e.g. Delhi Medical Council" %}
+        {% include "fill/_detail_field.html" with name="registration_date" label="Registration Date" value=profile.registration_date ftype="text" placeholder="DD/MM/YYYY" %}
+        {% include "fill/_detail_field.html" with name="registration_expiry" label="Expiry Date" value=profile.registration_expiry ftype="text" placeholder="DD/MM/YYYY" %}
+      </div>
+    </div>
+
+    <!-- OTHER -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-icon purple">📋</div>
+        <div class="section-title">Other Information</div>
+      </div>
+      <div class="fields-grid">
+        {% include "fill/_detail_field.html" with name="current_designation" label="Current Designation" value=profile.current_designation ftype="text" placeholder="e.g. Senior Resident" %}
+        {% include "fill/_detail_field.html" with name="department" label="Department" value=profile.department ftype="text" placeholder="e.g. Orthopaedics" %}
+        {% include "fill/_detail_field.html" with name="years_of_experience" label="Years of Experience" value=profile.years_of_experience ftype="text" placeholder="e.g. 5" %}
+        {% include "fill/_detail_field.html" with name="languages_known" label="Languages Known" value=profile.languages_known ftype="text" placeholder="e.g. Hindi, English" %}
+      </div>
+    </div>
+
+    <div class="save-wrap">
+      {% if profile %}<span class="last-updated">Last saved: {{ profile.updated_at|date:"d M Y, H:i" }}</span>{% endif %}
+      <a class="btn-cancel" href="{% url 'details' %}">Cancel</a>
+      <button type="submit" class="btn-save">
+        <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M2 7l4 4L12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Save Profile
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+const CSRF = document.cookie.split(';').map(c=>c.trim()).find(c=>c.startsWith('csrftoken='))?.split('=')[1] || '';
+let activeRecorder = null, activeBtn = null;
+
+async function toggleMic(btn, inputId) {
+  if (activeRecorder && activeRecorder.state === 'recording') {
+    activeRecorder.stop();
+    return;
+  }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch(e) { setStatus(inputId, 'Microphone access denied.'); return; }
+
+  const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+  const recorder = new MediaRecorder(stream, {mimeType});
+  const chunks = [];
+
+  recorder.ondataavailable = e => { if(e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    btn.classList.remove('recording');
+    activeBtn = null; activeRecorder = null;
+    setStatus(inputId, 'Transcribing…');
+    const blob = new Blob(chunks, {type: mimeType});
+    const fd = new FormData();
+    fd.append('audio', blob, 'audio.webm');
+    fd.append('csrfmiddlewaretoken', CSRF);
+    try {
+      const res = await fetch('/api/transcribe/', {method:'POST', body: fd});
+      const data = await res.json();
+      if (data.transcript) {
+        const el = document.getElementById(inputId);
+        el.value = data.transcript;
+        setStatus(inputId, 'Done — edit if needed.');
+      } else {
+        setStatus(inputId, data.error || 'Could not transcribe.');
+      }
+    } catch(e) { setStatus(inputId, 'Network error.'); }
+  };
+
+  if (activeBtn) activeBtn.classList.remove('recording');
+  recorder.start();
+  activeRecorder = recorder; activeBtn = btn;
+  btn.classList.add('recording');
+  setStatus(inputId, 'Recording… click mic again to stop.');
+}
+
+function setStatus(inputId, msg) {
+  const el = document.getElementById('status_' + inputId);
+  if (el) el.textContent = msg;
+}
+</script>
+
+</body>
+</html>

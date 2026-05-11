@@ -1,0 +1,400 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VoiceForm AI — Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;
+  --surface:#0f1623;
+  --card:#141e2e;
+  --border:#1e2d45;
+  --accent:#3b82f6;
+  --accent2:#06b6d4;
+  --green:#10b981;
+  --red:#ef4444;
+  --text:#e8edf5;
+  --muted:#6b7fa3;
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(8,12,20,.92);backdrop-filter:blur(12px);z-index:100}
+.logo{font-family:var(--font-head);font-size:1.1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{padding:6px 16px;border-radius:7px;font-size:.8rem;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted);border:none;background:transparent;font-family:var(--font-body);text-decoration:none;display:inline-block}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(59,130,246,.4)}
+.tab:not(.active):hover{color:var(--text)}
+
+/* PAGE ANIMATION */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.screen{display:none}
+.screen.active{display:block;animation:fadeIn .3s ease}
+
+/* FORM PREVIEW */
+.preview-wrap{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;position:relative}
+.preview-label{position:absolute;top:10px;right:12px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.25);color:var(--accent);font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:20px;z-index:2}
+#formPreviewIframe{width:100%;min-height:500px;border:none;display:block;background:#fff}
+.preview-generating{padding:32px;text-align:center;color:var(--muted);font-size:.85rem}
+@keyframes spin2{to{transform:rotate(360deg)}}
+.preview-spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin2 .7s linear infinite;margin:0 auto 10px}
+
+/* CONFIRM */
+.confirm-layout{padding:32px;max-width:780px;margin:0 auto}
+.confirm-title{font-family:var(--font-head);font-size:1.8rem;font-weight:800;margin-bottom:8px}
+.confirm-sub{color:var(--muted);font-size:.9rem;margin-bottom:32px}
+.confirm-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px}
+.confirm-card-header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.confirm-card-title{font-family:var(--font-head);font-weight:700}
+.confirm-fields{padding:8px 0}
+.confirm-row{display:grid;grid-template-columns:180px 1fr;align-items:start;padding:12px 24px;border-bottom:1px solid rgba(30,45,69,.5);transition:background .2s}
+.confirm-row:last-child{border-bottom:none}
+.confirm-row:hover{background:rgba(59,130,246,.04)}
+.cf-label{font-size:.8rem;color:var(--muted);font-weight:500}
+.cf-value{font-size:.9rem;font-weight:500;display:flex;align-items:center;justify-content:space-between}
+.edit-btn{font-size:.75rem;color:var(--accent);cursor:pointer;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:6px;padding:2px 8px;transition:all .2s}
+.edit-btn:hover{background:rgba(59,130,246,.2)}
+.confirm-actions{display:flex;gap:12px;margin-top:24px}
+.btn-primary{flex:1;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:12px;font-size:.95rem;font-weight:600;cursor:pointer;font-family:var(--font-body);transition:all .2s;box-shadow:0 4px 16px rgba(59,130,246,.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(59,130,246,.4)}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border);padding:14px 24px;border-radius:12px;font-size:.95rem;font-weight:600;cursor:pointer;font-family:var(--font-body);transition:all .2s;text-decoration:none;display:inline-flex;align-items:center}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+
+/* SUCCESS */
+@keyframes scaleIn{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
+.success-layout{padding:60px 32px;text-align:center;max-width:600px;margin:0 auto}
+.success-icon{width:100px;height:100px;border-radius:50%;background:rgba(16,185,129,.12);border:2px solid rgba(16,185,129,.3);display:flex;align-items:center;justify-content:center;font-size:2.8rem;margin:0 auto 28px;animation:scaleIn .4s ease}
+.success-title{font-family:var(--font-head);font-size:2rem;font-weight:800;margin-bottom:12px}
+.success-sub{color:var(--muted);line-height:1.6;margin-bottom:40px}
+.dl-options{display:flex;flex-direction:column;gap:10px;margin-bottom:32px}
+.dl-btn{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;cursor:pointer;transition:all .2s;text-align:left}
+.dl-btn:hover{border-color:var(--accent);background:rgba(59,130,246,.06)}
+.dl-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.dl-icon.pdf{background:rgba(239,68,68,.12)}
+.dl-icon.json{background:rgba(59,130,246,.12)}
+.dl-info .dl-name{font-weight:600;font-size:.9rem}
+.dl-info .dl-size{font-size:.78rem;color:var(--muted)}
+.dl-arrow{margin-left:auto;color:var(--muted)}
+.new-form-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 28px;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:.9rem;transition:all .2s}
+.new-form-btn:hover{border-color:var(--accent);color:var(--accent)}
+.dl-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.dl-pill{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:10px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;font-family:var(--font-body);transition:all .2s}
+.dl-pill.pdf{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#ef4444}
+.dl-pill.pdf:hover{background:rgba(239,68,68,.2)}
+.dl-pill.json{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:var(--accent)}
+.dl-pill.json:hover{background:rgba(59,130,246,.2)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    VoiceForm AI
+  </div>
+  <div class="nav-tabs">
+    <a class="tab" href="{% url 'home' %}">Home</a>
+    <a class="tab" href="{% url 'details' %}">Details</a>
+    <a class="tab" href="{% url 'forms' %}">Forms</a>
+    <a class="tab" href="{% url 'fill' %}">Fill</a>
+    <a class="tab active" href="{% url 'review' %}">Review</a>
+  </div>
+</nav>
+
+<!-- CONFIRM SCREEN -->
+<div id="screen-confirm" class="screen active">
+  <div class="confirm-layout">
+    <div class="confirm-title">Review your answers</div>
+    <div class="confirm-sub">Everything look correct? Submit when ready.</div>
+
+    <!-- Live preview of the filled form HTML -->
+    <div class="preview-wrap" id="previewWrap">
+      <div class="preview-label">Form Preview</div>
+      <div class="preview-generating" id="previewGenerating">
+        <div class="preview-spinner"></div>
+        Generating form preview…
+      </div>
+      <iframe id="formPreviewIframe" style="display:none"></iframe>
+    </div>
+
+    <!-- Field summary card -->
+    <div class="confirm-card">
+      <div class="confirm-card-header">
+        <span>📋</span>
+        <span class="confirm-card-title" id="confirmFormTitle">Form</span>
+      </div>
+      <div class="confirm-fields" id="confirmFields">
+        <div class="confirm-row" style="justify-content:center;color:var(--muted);font-size:.85rem">Loading…</div>
+      </div>
+    </div>
+
+    <div class="dl-row">
+      <button class="dl-pill pdf" onclick="downloadFilledForm()">
+        <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><rect x="1.5" y="1" width="10" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 5h5M4 7.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Download PDF
+      </button>
+      <button class="dl-pill json" onclick="downloadJSON()">
+        <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M4 2H2a1 1 0 00-1 1v7a1 1 0 001 1h9a1 1 0 001-1V5L8 1H4a1 1 0 00-1 1z" stroke="currentColor" stroke-width="1.3"/><path d="M8 1v4h4" stroke="currentColor" stroke-width="1.3"/></svg>
+        Download JSON
+      </button>
+    </div>
+
+    <div class="confirm-actions">
+      <a class="btn-secondary" href="{% url 'fill' %}">← Go back</a>
+      <button class="btn-primary" onclick="showSuccess()">Submit Form ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div id="screen-success" class="screen">
+  <div class="success-layout">
+    <div class="success-icon">✅</div>
+    <h2 class="success-title" id="successTitle">Form submitted!</h2>
+    <p class="success-sub" id="successSub">Your form has been filled, saved, and is ready to download.</p>
+
+    <div class="dl-options">
+      <div class="dl-btn" onclick="downloadFilledForm()">
+        <div class="dl-icon pdf">📄</div>
+        <div class="dl-info">
+          <div class="dl-name">Download as PDF</div>
+          <div class="dl-size" id="pdfLabel">Filled form · PDF</div>
+        </div>
+        <div class="dl-arrow">↓</div>
+      </div>
+      <div class="dl-btn" onclick="downloadJSON()">
+        <div class="dl-icon json">📦</div>
+        <div class="dl-info">
+          <div class="dl-name">Download as JSON</div>
+          <div class="dl-size" id="jsonSize">form_data.json</div>
+        </div>
+        <div class="dl-arrow">↓</div>
+      </div>
+    </div>
+
+    <button class="new-form-btn" onclick="window.location.href='{% url 'forms' %}'">Fill another form</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+let formData = null;
+let _filledCanvas = null;
+
+function getFilledId() {
+  return new URLSearchParams(window.location.search).get('f');
+}
+
+// Draw the original image + filled text overlays onto a canvas.
+// All coordinates come from scan-form's x,y,w,h (normalized 0–1 fractions).
+async function renderFilledFormToCanvas() {
+  const imageDataUrl = formData?.image_data;
+  if (!imageDataUrl || !formData) return null;
+
+  const img = new Image();
+  img.src = imageDataUrl;
+  await new Promise(r => { img.onload = r; });
+
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // 1. Draw the original form image at full resolution
+  ctx.drawImage(img, 0, 0);
+
+  // 2. Overlay each filled value at its exact scanned position
+  (formData.fields || []).forEach(f => {
+    if (!f.value || f.source === 'skipped' || f.x == null || f.y == null) return;
+
+    const x  = f.x * W;
+    const y  = f.y * H;
+    const fw = f.w * W;
+    // y already points to the writing area (below the label), so 2% floor is enough.
+    const fh = Math.max(f.h * H, H * 0.02);
+
+    // Font size: fit within the writing area height (max 26px to stay readable).
+    const fontSize = Math.max(11, Math.min(Math.round(fh * 0.65), 26));
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 2, y, fw - 4, fh + fontSize * 0.3);
+    ctx.clip();
+
+    ctx.font         = `${fontSize}px Arial, sans-serif`;
+    ctx.fillStyle    = '#1a1a8c';
+    ctx.textBaseline = 'alphabetic';
+    // Place text at 65% down the writing area so it sits centred inside it.
+    ctx.fillText(String(f.value), x + 6, y + fh * 0.65, fw - 12);
+
+    ctx.restore();
+  });
+
+  return canvas;
+}
+
+async function loadPreview() {
+  const spinner = document.getElementById('previewGenerating');
+  const iframe  = document.getElementById('formPreviewIframe');
+
+  const canvas = await renderFilledFormToCanvas();
+  if (!canvas) {
+    spinner.innerHTML = '<span style="color:var(--muted);font-size:.82rem">Preview unavailable — form was not uploaded as an image.</span>';
+    return;
+  }
+
+  _filledCanvas = canvas;
+
+  // Show canvas output as a plain <img> — no iframe, no html2canvas needed
+  const previewImg = document.createElement('img');
+  previewImg.style.cssText = 'width:100%;display:block;border-radius:0';
+  previewImg.src = canvas.toDataURL('image/jpeg', 0.92);
+  iframe.replaceWith(previewImg);
+  spinner.style.display = 'none';
+}
+
+async function loadFormData() {
+  const fid = getFilledId();
+  if (fid) {
+    try {
+      const res  = await fetch(`/api/filled-form/${fid}/`);
+      const data = await res.json();
+      formData = { title: data.title, fields: data.fields, image_data: data.image_data };
+    } catch(e) { console.warn('Could not fetch form from server', e); }
+  }
+
+  if (!formData) return;
+
+  const title  = formData.title  || 'Form';
+  const fields = formData.fields || [];
+
+  document.getElementById('confirmFormTitle').textContent = title;
+  document.getElementById('successTitle').textContent = `${title} submitted!`;
+  document.getElementById('successSub').textContent =
+    `Your ${title} has been filled and saved. Download a copy below.`;
+
+  const slug = title.toLowerCase().replace(/\s+/g, '_');
+  const blob = new Blob([JSON.stringify(formData, null, 2)], { type: 'application/json' });
+  document.getElementById('jsonSize').textContent = `${slug}.json · ${(blob.size / 1024).toFixed(1)} KB`;
+  document.getElementById('pdfLabel').textContent = `${slug}_filled.pdf`;
+
+  document.getElementById('confirmFields').innerHTML = fields.length
+    ? fields.map(f => {
+        const skipped = f.source === 'skipped';
+        const valHtml = skipped
+          ? '<span style="color:var(--muted);font-style:italic">⏭ skipped</span>'
+          : `${f.value}${f.source === 'profile' ? ' <span style="font-size:.65rem;color:#06b6d4;font-weight:600">📋 profile</span>' : f.source === 'voice' ? ' <span style="font-size:.65rem;color:#10b981;font-weight:600">🎤 voice</span>' : ''}`;
+        return `<div class="confirm-row" style="${skipped ? 'opacity:.55' : ''}">
+          <div class="cf-label">${f.label}</div>
+          <div class="cf-value">${valHtml}</div>
+        </div>`;
+      }).join('')
+    : '<div class="confirm-row" style="color:var(--muted);font-size:.85rem;text-align:center">No fields filled yet.</div>';
+}
+
+function downloadJSON() {
+  if (!formData) return;
+  const blob = new Blob([JSON.stringify(formData, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = (formData.title || 'form').toLowerCase().replace(/\s+/g, '_') + '_filled.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Primary download: canvas → PDF (pixel-identical to original image) ───────
+async function downloadFilledForm() {
+  if (!window.jspdf) {
+    alert('PDF library still loading. Please wait a moment and try again.');
+    return;
+  }
+
+  const canvas = _filledCanvas || await renderFilledFormToCanvas();
+  if (!canvas) { downloadTextPDF(); return; }
+
+  const { jsPDF } = window.jspdf;
+  const title = formData?.title || 'Filled Form';
+  const slug  = title.toLowerCase().replace(/\s+/g, '_');
+
+  // PDF page dimensions match the original image exactly (96 dpi)
+  const mmW = canvas.width  * 25.4 / 96;
+  const mmH = canvas.height * 25.4 / 96;
+
+  const doc = new jsPDF({
+    orientation: mmH >= mmW ? 'portrait' : 'landscape',
+    unit:        'mm',
+    format:      [mmW, mmH],
+  });
+
+  doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, mmW, mmH);
+  doc.save(`${slug}_filled.pdf`);
+}
+
+// ── Fallback text-PDF (when no original image is available) ──────────────────
+function downloadTextPDF() {
+  if (!formData || !window.jspdf) return;
+  const { jsPDF } = window.jspdf;
+  const doc    = new jsPDF({ unit: 'mm', format: 'a4' });
+  const title  = formData.title || 'Filled Form';
+  const fields = (formData.fields || []).filter(f => f.value && f.source !== 'skipped');
+  const date   = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+  const slug   = title.toLowerCase().replace(/\s+/g, '_');
+
+  doc.setFillColor(59, 130, 246);
+  doc.rect(0, 0, 210, 22, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text(title, 14, 14);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Filled on: ${date}`, 196, 14, { align: 'right' });
+
+  let y = 32;
+  fields.forEach((f, idx) => {
+    if (y > 272) { doc.addPage(); y = 16; }
+    if (idx % 2 === 0) { doc.setFillColor(245, 247, 255); doc.rect(10, y - 4, 190, 14, 'F'); }
+    doc.setTextColor(100, 120, 160);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.text(f.label.toUpperCase(), 14, y);
+    doc.setTextColor(20, 30, 50);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const lines = doc.splitTextToSize(String(f.value), 170);
+    doc.text(lines, 14, y + 5.5);
+    y += lines.length * 5 + 10;
+  });
+
+  doc.setDrawColor(220, 225, 235);
+  doc.setLineWidth(0.3);
+  doc.line(10, 285, 200, 285);
+  doc.setFontSize(7);
+  doc.setTextColor(150);
+  doc.setFont('helvetica', 'italic');
+  doc.text('Generated by VoiceForm AI', 14, 290);
+  doc.save(`${slug}_filled.pdf`);
+}
+
+function showSuccess() {
+  document.getElementById('screen-confirm').classList.remove('active');
+  document.getElementById('screen-success').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+loadFormData().then(() => loadPreview());
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VoiceForm AI — Forms</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;
+  --surface:#0f1623;
+  --card:#141e2e;
+  --border:#1e2d45;
+  --accent:#3b82f6;
+  --accent2:#06b6d4;
+  --green:#10b981;
+  --text:#e8edf5;
+  --muted:#6b7fa3;
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(8,12,20,.92);backdrop-filter:blur(12px);z-index:100}
+.logo{font-family:var(--font-head);font-size:1.1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{padding:6px 16px;border-radius:7px;font-size:.8rem;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted);border:none;background:transparent;font-family:var(--font-body);text-decoration:none;display:inline-block}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(59,130,246,.4)}
+.tab:not(.active):hover{color:var(--text)}
+
+/* PAGE ANIMATION */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-content{animation:fadeIn .3s ease}
+
+/* PAGE HEADER */
+.page-header{padding:40px 32px 24px}
+.page-title{font-family:var(--font-head);font-size:1.8rem;font-weight:800;letter-spacing:-.02em}
+.page-sub{color:var(--muted);font-size:.9rem;margin-top:6px}
+
+/* SEARCH */
+.search-bar{margin:0 32px 32px;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 18px}
+.search-bar input{background:none;border:none;outline:none;color:var(--text);font-size:.9rem;flex:1;font-family:var(--font-body)}
+.search-bar input::placeholder{color:var(--muted)}
+
+/* CATEGORIES */
+.form-categories{padding:0 32px 16px;display:flex;gap:8px;flex-wrap:wrap}
+.cat-chip{padding:6px 16px;border-radius:20px;font-size:.8rem;cursor:pointer;border:1px solid var(--border);color:var(--muted);background:var(--card);transition:all .2s}
+.cat-chip.active,.cat-chip:hover{background:rgba(59,130,246,.15);border-color:var(--accent);color:var(--accent)}
+
+/* FORMS GRID */
+.forms-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:0 32px 40px}
+.form-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit}
+.form-card:hover{border-color:var(--accent);background:rgba(59,130,246,.06)}
+.form-icon{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.form-info{flex:1}
+.form-name{font-family:var(--font-head);font-weight:700;font-size:.95rem;margin-bottom:4px}
+.form-meta{font-size:.78rem;color:var(--muted);display:flex;gap:12px}
+.form-badge{background:rgba(16,185,129,.12);color:var(--green);border-radius:6px;padding:2px 8px;font-size:.7rem;font-weight:600}
+.form-arrow{color:var(--muted);font-size:1.2rem;transition:transform .2s}
+.form-card:hover .form-arrow{transform:translateX(4px);color:var(--accent)}
+
+/* UPLOAD ZONE */
+.upload-section{padding:0 32px 8px}
+.upload-zone{border:2px dashed var(--border);border-radius:20px;padding:36px 24px;text-align:center;cursor:pointer;transition:all .25s;background:var(--card);position:relative}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:rgba(59,130,246,.06)}
+.upload-zone.dragover{box-shadow:0 0 0 4px rgba(59,130,246,.12)}
+.upload-zone.processing{cursor:default;border-color:var(--accent2);border-style:solid}
+.upload-zone.success{border-color:var(--green);border-style:solid;background:rgba(16,185,129,.05)}
+.upload-zone.error-state{border-color:#ef4444;border-style:solid}
+.upload-icon{font-size:2.6rem;margin-bottom:10px}
+.upload-title{font-family:var(--font-head);font-size:1.05rem;font-weight:700;margin-bottom:5px}
+.upload-sub{color:var(--muted);font-size:.82rem;margin-bottom:16px;line-height:1.5}
+.upload-btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 22px;font-family:var(--font-body);font-size:.85rem;font-weight:600;cursor:pointer;transition:background .2s}
+.upload-btn:hover{background:#2563eb}
+.upload-types{color:var(--muted);font-size:.72rem;margin-top:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.upload-spinner{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--accent2);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 14px}
+.upload-divider{display:flex;align-items:center;gap:12px;padding:20px 32px 16px;color:var(--muted);font-size:.78rem}
+.upload-divider::before,.upload-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    VoiceForm AI
+  </div>
+  <div class="nav-tabs">
+    <a class="tab" href="home.html">Home</a>
+    <a class="tab active" href="forms.html">Forms</a>
+    <a class="tab" href="fill.html">Fill</a>
+    <a class="tab" href="review.html">Review</a>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="page-header">
+    <div class="page-title">Choose a Form</div>
+    <div class="page-sub">Upload your own form or pick a template below</div>
+  </div>
+
+  <!-- Upload Zone -->
+  <div class="upload-section">
+    <div class="upload-zone" id="uploadZone"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+      <div class="upload-icon">📄</div>
+      <div class="upload-title">Upload Your Form</div>
+      <div class="upload-sub">Drag &amp; drop an image here, or click to browse.<br/>AI will scan it and extract all the fields automatically.</div>
+      <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+      <input type="file" id="fileInput" accept="image/*" hidden onchange="handleFile(this.files[0])"/>
+      <div class="upload-types">Supports JPG · PNG · WebP</div>
+    </div>
+  </div>
+
+  <div class="upload-divider">or choose a template</div>
+
+  <div class="search-bar">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="#6b7fa3" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="#6b7fa3" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <input type="text" id="searchInput" placeholder="Search forms..." oninput="filterForms()"/>
+  </div>
+
+  <div class="form-categories">
+    <div class="cat-chip active" onclick="filterCategory('All', this)">All</div>
+    <div class="cat-chip" onclick="filterCategory('Education', this)">Education</div>
+    <div class="cat-chip" onclick="filterCategory('Government', this)">Government</div>
+    <div class="cat-chip" onclick="filterCategory('Healthcare', this)">Healthcare</div>
+    <div class="cat-chip" onclick="filterCategory('Finance', this)">Finance</div>
+    <div class="cat-chip" onclick="filterCategory('Job', this)">Job</div>
+  </div>
+
+  <div class="forms-grid" id="formsGrid">
+    <a class="form-card" href="fill.html" data-category="Education">
+      <div class="form-icon" style="background:rgba(59,130,246,.12)">📋</div>
+      <div class="form-info">
+        <div class="form-name">College Admission Form</div>
+        <div class="form-meta"><span>12 fields</span><span>~3 min</span><span class="form-badge">Popular</span></div>
+      </div>
+      <div class="form-arrow">›</div>
+    </a>
+    <a class="form-card" href="fill.html" data-category="Healthcare">
+      <div class="form-icon" style="background:rgba(16,185,129,.12)">🏥</div>
+      <div class="form-info">
+        <div class="form-name">Patient Registration</div>
+        <div class="form-meta"><span>10 fields</span><span>~2 min</span></div>
+      </div>
+      <div class="form-arrow">›</div>
+    </a>
+    <a class="form-card" href="fill.html" data-category="Government">
+      <div class="form-icon" style="background:rgba(245,158,11,.12)">🏛️</div>
+      <div class="form-info">
+        <div class="form-name">Govt. ID Application</div>
+        <div class="form-meta"><span>15 fields</span><span>~4 min</span><span class="form-badge">New</span></div>
+      </div>
+      <div class="form-arrow">›</div>
+    </a>
+    <a class="form-card" href="fill.html" data-category="Job">
+      <div class="form-icon" style="background:rgba(139,92,246,.12)">💼</div>
+      <div class="form-info">
+        <div class="form-name">Job Application Form</div>
+        <div class="form-meta"><span>14 fields</span><span>~4 min</span></div>
+      </div>
+      <div class="form-arrow">›</div>
+    </a>
+    <a class="form-card" href="fill.html" data-category="Finance">
+      <div class="form-icon" style="background:rgba(239,68,68,.12)">🏦</div>
+      <div class="form-info">
+        <div class="form-name">Bank Account Opening</div>
+        <div class="form-meta"><span>16 fields</span><span>~5 min</span></div>
+      </div>
+      <div class="form-arrow">›</div>
+    </a>
+    <a class="form-card" href="fill.html" data-category="Education">
+      <div class="form-icon" style="background:rgba(6,182,212,.12)">🎓</div>
+      <div class="form-info">
+        <div class="form-name">Scholarship Form</div>
+        <div class="form-meta"><span>11 fields</span><span>~3 min</span></div>
+      </div>
+      <div class="form-arrow">›</div>
+    </a>
+  </div>
+</div>
+
+<script>
+// ── Template filter ───────────────────────────────────────────────────────────
+let activeCategory = 'All';
+function filterCategory(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  applyFilters();
+}
+function filterForms() { applyFilters(); }
+function applyFilters() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.form-card').forEach(card => {
+    const name = card.querySelector('.form-name').textContent.toLowerCase();
+    const cat = card.dataset.category;
+    card.style.display = (activeCategory === 'All' || cat === activeCategory) && name.includes(query) ? 'flex' : 'none';
+  });
+}
+
+// ── Upload / Drag-Drop ────────────────────────────────────────────────────────
+const SCAN_API = 'http://127.0.0.1:8000/api/scan-form/';
+
+function onDragOver(e) { e.preventDefault(); document.getElementById('uploadZone').classList.add('dragover'); }
+function onDragLeave()  { document.getElementById('uploadZone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  onDragLeave();
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    setZone('error', '⚠️', 'Unsupported file', 'Please upload a JPG, PNG, or WebP image.');
+    setTimeout(() => setZone('idle'), 3000);
+    return;
+  }
+  setZone('processing', null, 'Scanning Form…', `AI is reading <strong>${file.name}</strong>`);
+
+  const fd = new FormData();
+  fd.append('form', file);
+
+  try {
+    const res = await fetch(SCAN_API, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    if (!data.fields || !data.fields.length) throw new Error('No fields found in this image.');
+
+    sessionStorage.setItem('voiceform_fields', JSON.stringify({ title: data.title, fields: data.fields }));
+    setZone('success', '✅', 'Form Scanned!', `Found <strong>${data.fields.length} fields</strong> — opening…`);
+    setTimeout(() => { window.location.href = 'fill.html'; }, 1000);
+  } catch (err) {
+    setZone('error', '⚠️', 'Scan Failed', err.message || 'Could not read form. Please try again.');
+    setTimeout(() => setZone('idle'), 4000);
+  }
+}
+
+function setZone(state, icon, title, sub) {
+  const z = document.getElementById('uploadZone');
+  z.className = 'upload-zone' + (state !== 'idle' ? ' ' + (state === 'error' ? 'error-state' : state) : '');
+  if (state === 'processing') {
+    z.innerHTML = `<div class="upload-spinner"></div><div class="upload-title">${title}</div><div class="upload-sub">${sub}</div>`;
+  } else if (state === 'idle') {
+    z.innerHTML = `<div class="upload-icon">📄</div>
+      <div class="upload-title">Upload Your Form</div>
+      <div class="upload-sub">Drag &amp; drop an image here, or click to browse.<br/>AI will scan it and extract all the fields automatically.</div>
+      <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+      <input type="file" id="fileInput" accept="image/*" hidden onchange="handleFile(this.files[0])"/>
+      <div class="upload-types">Supports JPG · PNG · WebP</div>`;
+  } else {
+    z.innerHTML = `<div class="upload-icon">${icon}</div><div class="upload-title">${title}</div><div class="upload-sub">${sub}</div>`;
+  }
+}
+</script>
+</body>
+</html>

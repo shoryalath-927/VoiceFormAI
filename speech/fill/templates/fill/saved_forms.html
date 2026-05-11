@@ -1,0 +1,252 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VoiceForm AI — Saved Forms</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;--surface:#0f1623;--card:#141e2e;--border:#1e2d45;
+  --accent:#3b82f6;--accent2:#06b6d4;--green:#10b981;--red:#ef4444;
+  --text:#e8edf5;--muted:#6b7fa3;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(8,12,20,.92);backdrop-filter:blur(12px);z-index:100}
+.logo{font-family:var(--font-head);font-size:1.1rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{padding:6px 16px;border-radius:7px;font-size:.8rem;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted);border:none;background:transparent;font-family:var(--font-body);text-decoration:none;display:inline-block}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(59,130,246,.4)}
+.tab:not(.active):hover{color:var(--text)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-content{animation:fadeIn .3s ease;max-width:900px;margin:0 auto;padding:36px 24px 60px}
+.page-header{margin-bottom:28px}
+.page-header h1{font-family:var(--font-head);font-size:1.8rem;font-weight:800;letter-spacing:-.03em}
+.page-header p{color:var(--muted);font-size:.88rem;margin-top:4px}
+
+/* EMPTY */
+.empty{text-align:center;padding:60px 24px;background:var(--card);border:1px solid var(--border);border-radius:18px}
+.empty-icon{font-size:2.8rem;margin-bottom:12px}
+.empty-title{font-family:var(--font-head);font-size:1.1rem;font-weight:700;margin-bottom:6px}
+.empty-sub{color:var(--muted);font-size:.85rem;margin-bottom:20px}
+.btn-go{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;text-decoration:none;padding:10px 22px;border-radius:11px;font-size:.88rem;font-weight:600}
+
+/* TABLE */
+.forms-table{width:100%;border-collapse:separate;border-spacing:0 8px}
+.forms-table thead th{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:0 16px 4px;text-align:left}
+.forms-table tbody tr{background:var(--card);border-radius:14px;transition:background .2s}
+.forms-table tbody tr:hover{background:#1a2540}
+.forms-table tbody td{padding:14px 16px;font-size:.88rem}
+.forms-table tbody td:first-child{border-radius:14px 0 0 14px}
+.forms-table tbody td:last-child{border-radius:0 14px 14px 0}
+.form-title{font-weight:600;font-size:.92rem}
+.form-date{color:var(--muted);font-size:.78rem;margin-top:2px}
+.profile-chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.7rem;font-weight:600;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.22);color:var(--accent)}
+.field-count{color:var(--muted);font-size:.82rem}
+.btn-dl{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:9px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:var(--font-body);transition:background .2s}
+.btn-dl:hover{background:#2563eb}
+.btn-dl-json{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:var(--accent);padding:7px 14px;border-radius:9px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:var(--font-body);transition:all .2s;margin-left:6px}
+.btn-dl-json:hover{background:rgba(59,130,246,.2)}
+
+/* SPINNER OVERLAY */
+.dl-overlay{display:none;position:fixed;inset:0;background:rgba(8,12,20,.85);z-index:300;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.dl-overlay.show{display:flex}
+.dl-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:32px 36px;text-align:center;min-width:260px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dl-spinner{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 14px}
+.dl-msg{font-size:.88rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo"><div class="logo-dot"></div>VoiceForm AI</div>
+  <div class="nav-tabs">
+    <a class="tab" href="{% url 'home' %}">Home</a>
+    <a class="tab" href="{% url 'details' %}">Details</a>
+    <a class="tab" href="{% url 'forms' %}">Forms</a>
+    <a class="tab" href="{% url 'fill' %}">Fill</a>
+    <a class="tab" href="{% url 'review' %}">Review</a>
+    <a class="tab active" href="{% url 'saved_forms' %}">Saved</a>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="page-header">
+    <h1>Saved Forms</h1>
+    <p>All previously filled forms. Download any of them again without refilling.</p>
+  </div>
+
+  {% if not forms %}
+  <div class="empty">
+    <div class="empty-icon">📂</div>
+    <div class="empty-title">No saved forms yet</div>
+    <div class="empty-sub">Fill a form and it will appear here automatically.</div>
+    <a class="btn-go" href="{% url 'forms' %}">
+      <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Fill a Form
+    </a>
+  </div>
+  {% else %}
+  <table class="forms-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Form</th>
+        <th>Profile Used</th>
+        <th>Fields</th>
+        <th>Saved On</th>
+        <th>Download</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for form in forms %}
+      <tr>
+        <td style="color:var(--muted);width:40px">{{ form.pk }}</td>
+        <td>
+          <div class="form-title">{{ form.form_title }}</div>
+        </td>
+        <td>
+          {% if form.profile %}
+            <span class="profile-chip">{{ form.profile.profile_name }}</span>
+          {% else %}
+            <span style="color:var(--muted);font-size:.8rem">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="field-count">{{ form.form_data|length }} fields</span>
+        </td>
+        <td style="color:var(--muted);font-size:.8rem;white-space:nowrap">{{ form.created_at|date:"d M Y, H:i" }}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-dl" onclick="downloadForm({{ form.pk }})">
+            <svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M6 1v7M3 6l3 3 3-3M1 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            PDF
+          </button>
+          <button class="btn-dl-json" onclick="downloadFormJson({{ form.pk }})">JSON</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+<!-- Download spinner overlay -->
+<div class="dl-overlay" id="dlOverlay">
+  <div class="dl-card">
+    <div class="dl-spinner"></div>
+    <div class="dl-msg" id="dlMsg">Generating PDF…</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+async function fetchFormData(pk) {
+  const res  = await fetch(`/api/filled-form/${pk}/`);
+  return await res.json();
+}
+
+async function downloadForm(pk) {
+  if (!window.jspdf || !window.html2canvas) {
+    alert('Libraries still loading — please wait and try again.'); return;
+  }
+  showOverlay('Generating filled form PDF…');
+  try {
+    const form  = await fetchFormData(pk);
+    const html  = buildFilledHtml(form);
+    await renderAndDownloadPDF(html, form.title);
+  } catch(e) {
+    alert('Could not generate PDF: ' + e.message);
+  }
+  hideOverlay();
+}
+
+async function downloadFormJson(pk) {
+  showOverlay('Preparing JSON…');
+  try {
+    const form = await fetchFormData(pk);
+    const blob = new Blob([JSON.stringify({title: form.title, fields: form.fields}, null, 2)], {type:'application/json'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = form.title.toLowerCase().replace(/\s+/g,'_') + '_filled.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) { alert('Could not download JSON: ' + e.message); }
+  hideOverlay();
+}
+
+function buildFilledHtml(form) {
+  // If the form was saved with its HTML template, inject values into it
+  // (for older records without HTML, fall through to text layout)
+  const fields = form.fields || [];
+  const title  = form.title  || 'Form';
+  const date   = form.created_at || '';
+
+  // Build a clean printable HTML with all field values
+  const rows = fields.map(f => {
+    const skipped = f.source === 'skipped';
+    const val     = (!f.value || skipped) ? '<em style="color:#888">NA</em>' : `<strong>${f.value}</strong>`;
+    return `<tr>
+      <td style="padding:10px 16px;border-bottom:1px solid #e5e7eb;color:#6b7fa3;font-size:12px;font-weight:600;text-transform:uppercase;width:200px">${f.label}</td>
+      <td style="padding:10px 16px;border-bottom:1px solid #e5e7eb;font-size:14px">${val}</td>
+    </tr>`;
+  }).join('');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"/>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;padding:32px;background:#fff;color:#1a2050;width:730px}
+    h1{font-size:20px;margin-bottom:4px}
+    .meta{font-size:12px;color:#888;margin-bottom:24px}
+    table{width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
+  </style></head><body>
+  <h1>${title}</h1>
+  <div class="meta">Filled on: ${date}${form.profile ? ' · Profile: '+form.profile : ''}</div>
+  <table>${rows}</table>
+  </body></html>`;
+}
+
+async function renderAndDownloadPDF(html, title) {
+  const { jsPDF } = window.jspdf;
+  const slug = title.toLowerCase().replace(/\s+/g, '_');
+
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;height:1px;border:none;visibility:hidden;';
+  document.body.appendChild(iframe);
+  iframe.srcdoc = html;
+  await new Promise(r => { iframe.onload = r; });
+  await new Promise(r => setTimeout(r, 350));
+
+  const contentH = iframe.contentDocument.documentElement.scrollHeight;
+  iframe.style.height = contentH + 'px';
+  await new Promise(r => setTimeout(r, 150));
+
+  const canvas = await html2canvas(iframe.contentDocument.body, {
+    scale: 2, backgroundColor: '#ffffff', useCORS: true,
+    width: 794, height: contentH, windowWidth: 794, windowHeight: contentH,
+  });
+  document.body.removeChild(iframe);
+
+  const pxToMm = px => px * 25.4 / 192;
+  const pdfW   = pxToMm(canvas.width);
+  const pdfH   = pxToMm(canvas.height);
+  const doc    = new jsPDF({ orientation: pdfH > pdfW ? 'portrait' : 'landscape', unit: 'mm', format: [pdfW, pdfH] });
+  doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfW, pdfH);
+  doc.save(`${slug}_filled.pdf`);
+}
+
+function showOverlay(msg) {
+  document.getElementById('dlMsg').textContent = msg;
+  document.getElementById('dlOverlay').classList.add('show');
+}
+function hideOverlay() {
+  document.getElementById('dlOverlay').classList.remove('show');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+PyQt6
+openai-whisper
+pyautogui
+sounddevice
+scipy
+numpy
+psutil
+requests
+Pillow
+# Windows only:
+# pywin32
+# pywinauto
