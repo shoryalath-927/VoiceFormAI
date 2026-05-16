@@ -14,3 +14,7 @@ env/
 
 # OS
 .DS_Store
+
+# Demo/explanation files
+project_explanation.html
+sample_form.html
