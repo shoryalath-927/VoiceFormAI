@@ -1,0 +1,7 @@
+# Web app only (what Render installs). The desktop widget uses ../requirements_desktop.txt.
+Django>=6.0,<6.1
+django-cors-headers
+python-dotenv
+openai
+gunicorn
+whitenoise

@@ -1,0 +1,19 @@
+# Render Blueprint: the Django web app in speech/ (the PyQt desktop widget runs locally, not here).
+# Render dashboard → New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: voiceformai
+    runtime: python
+    plan: free
+    rootDir: speech
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # migrate on start: the free plan's disk is wiped on each restart, so the SQLite DB is recreated.
+    startCommand: python manage.py migrate --noinput && gunicorn speech.wsgi:application --bind 0.0.0.0:$PORT --timeout 120
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false # entered in the dashboard, never committed
